@@ -19,6 +19,9 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
+	sysops.StartNetHistory()
+	sysops.StartUploadScanner()
+
 	if restored, err := sysops.RestoreQuotaLimits(cfg.MountRegex); err != nil {
 		log.Printf("quota restore: %v", err)
 	} else if len(restored) > 0 {
@@ -84,6 +87,7 @@ func main() {
 
 	h := handlers.New(cfg)
 	authorized.GET("/", h.Dashboard)
+	authorized.GET("/live", h.Live)
 	authorized.GET("/users/:username/browse", h.Browse)
 	authorized.GET("/users/new", h.NewUserForm)
 	authorized.POST("/users", h.CreateUser)

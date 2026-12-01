@@ -21,6 +21,15 @@ type AccountStatus struct {
 	CheckedAt     time.Time
 }
 
+// NetStats is the live traffic on the backup server's main NIC. Rx is data
+// arriving (i.e. backups being uploaded). Rates are in bytes/s.
+type NetStats struct {
+	Interface string
+	RxBps     float64
+	TxBps     float64
+	LinkBps   float64 // negotiated link speed in bits/s, 0 if unknown
+}
+
 // Mount represents a discovered backup pool such as /backup1.
 type Mount struct {
 	Path           string

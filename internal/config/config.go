@@ -35,6 +35,10 @@ type Config struct {
 	SourceSSHUser string
 
 	AccountCountScript string
+
+	// NetLinkMbit overrides the NIC link speed shown on the dashboard
+	// (0 = auto-detect). Useful on VMs whose virtual NIC reports 10 Gbit/s.
+	NetLinkMbit int
 }
 
 func Load() (*Config, error) {
@@ -55,7 +59,13 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("invalid PROJECT_ID_BASE: %w", err)
 	}
 
+	netLinkMbit, err := strconv.Atoi(getEnv("NET_LINK_MBIT", "0"))
+	if err != nil || netLinkMbit < 0 {
+		return nil, fmt.Errorf("invalid NET_LINK_MBIT: must be a non-negative integer")
+	}
+
 	return &Config{
+		NetLinkMbit:    netLinkMbit,
 		ListenAddr:     getEnv("LISTEN_ADDR", ":8080"),
 		AdminUser:      adminUser,
 		AdminPassword:  adminPassword,

@@ -8,8 +8,8 @@ import (
 )
 
 // DashboardData is the full, live snapshot of backup mounts and their users,
-// assembled fresh on every request from passwd, xfs quota reports, and sshd
-// drop-in files - there is no stored/cached copy anywhere.
+// assembled on every request from passwd, xfs quota reports, and sshd drop-in
+// files. Only the upload-directory scan is cached (see cachedUploadScan).
 type DashboardData struct {
 	Mounts []models.Mount
 	Users  []models.BackupUser
@@ -43,6 +43,7 @@ func LoadDashboard(mountPattern *regexp.Regexp, sshdConfigDir, sshdMainConfig, n
 		active, managed := SFTPStatus(sshdConfigDir, sshdMainConfig, e.Username)
 		nfsEnabled, nfsClientIPs := IsNFSEnabled(nfsExportsDir, e.Username)
 		uploadDir := filepath.Join(e.HomeDir, "upload")
+		scan := cachedUploadScan(uploadDir)
 		bu := models.BackupUser{
 			Username:      e.Username,
 			Mount:         mount,
@@ -52,8 +53,8 @@ func LoadDashboard(mountPattern *regexp.Regexp, sshdConfigDir, sshdMainConfig, n
 			HasSSHKey:     HasAuthorizedKeys(e.HomeDir),
 			NFSEnabled:    nfsEnabled,
 			NFSClientIPs:  nfsClientIPs,
-			Backup:        DetectBackup(uploadDir),
-			AccountStatus: ReadAccountStatus(uploadDir),
+			Backup:        scan.backup,
+			AccountStatus: scan.status,
 		}
 		if report, ok := quotaByMount[mount]; ok {
 			if q, ok := report[e.Username]; ok {

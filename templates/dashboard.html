@@ -53,7 +53,7 @@
     </div>
     {{end}}
 
-    <div class="grid grid-cols-2 gap-3 sm:max-w-sm">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Backup Mount</div>
         <div class="mt-1 font-mono text-2xl font-bold tabular-nums">{{len .Mounts}}</div>
@@ -61,6 +61,35 @@
       <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Kullanıcı</div>
         <div class="mt-1 font-mono text-2xl font-bold tabular-nums">{{len .Users}}</div>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+        <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Gelen <span id="netIface"></span></div>
+        <div id="netRx" class="mt-1 font-mono text-2xl font-bold tabular-nums">…</div>
+        <div id="netRxMbit" class="font-mono text-[11px] tabular-nums text-[var(--muted)]">&nbsp;</div>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+        <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Giden</div>
+        <div id="netTx" class="mt-1 font-mono text-2xl font-bold tabular-nums">…</div>
+        <div id="netTxMbit" class="font-mono text-[11px] tabular-nums text-[var(--muted)]">&nbsp;</div>
+      </div>
+      <div class="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] p-4" title="Son 1 saatlik gelen trafik">
+        <svg id="netHist" class="pointer-events-none absolute inset-0 h-full w-full text-[var(--accent)]" viewBox="0 0 360 100" preserveAspectRatio="none" aria-hidden="true">
+          <path id="netHistArea" fill="currentColor" fill-opacity="0.15" d=""></path>
+          <path id="netHistLine" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5" vector-effect="non-scaling-stroke" d=""></path>
+        </svg>
+        <div class="relative">
+        <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Ağ Doluluk</div>
+        <div id="netPct" class="mt-1 font-mono text-2xl font-bold tabular-nums">…</div>
+        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
+          <div id="netBar" class="h-full rounded-full bg-[var(--accent)]" style="width: 0%"></div>
+        </div>
+        <div id="netLink" class="mt-1 font-mono text-[11px] text-[var(--muted)]">&nbsp;</div>
+        </div>
+      </div>
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+        <div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Aktif Yazma</div>
+        <div id="activeWriters" class="mt-1 font-mono text-2xl font-bold tabular-nums">…</div>
+        <div class="font-mono text-[11px] text-[var(--muted)]">sunucu</div>
       </div>
     </div>
 
@@ -134,6 +163,7 @@
             <tr class="border-b border-[var(--border)] font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               <th class="px-3 py-2"><button type="button" class="sort-btn inline-flex cursor-pointer items-center gap-1" data-sort-key="username" data-sort-type="string" aria-sort="none">Kullanıcı<span class="sort-arrow w-3"></span></button></th>
               <th class="px-3 py-2"><button type="button" class="sort-btn inline-flex cursor-pointer items-center gap-1" data-sort-key="quota" data-sort-type="number" aria-sort="none">Kota (kullanılan / limit)<span class="sort-arrow w-3"></span></button></th>
+              <th class="px-3 py-2"><button type="button" class="sort-btn inline-flex cursor-pointer items-center gap-1" data-sort-key="rate" data-sort-type="number" aria-sort="none">Anlık Hız<span class="sort-arrow w-3"></span></button></th>
               <th class="px-3 py-2"><button type="button" class="sort-btn inline-flex cursor-pointer items-center gap-1" data-sort-key="sshkey" data-sort-type="number" aria-sort="none">SSH Key<span class="sort-arrow w-3"></span></button></th>
               <th class="px-3 py-2"><button type="button" class="sort-btn inline-flex cursor-pointer items-center gap-1" data-sort-key="backup" data-sort-type="number" aria-sort="none">Yedekleme<span class="sort-arrow w-3"></span></button></th>
               <th class="px-3 py-2"><button type="button" class="sort-btn inline-flex cursor-pointer items-center gap-1" data-sort-key="accountstatus" data-sort-type="number" aria-sort="none">Hesap Durumu<span class="sort-arrow w-3"></span></button></th>
@@ -145,6 +175,7 @@
             <tr class="transition hover:bg-[var(--border)]/20"
               data-sort-username="{{.Username}}"
               data-sort-quota="{{if .Quota}}{{.Quota.UsedBytes}}{{else}}-1{{end}}"
+              data-sort-rate="0"
               data-sort-sshkey="{{if .HasSSHKey}}1{{else}}0{{end}}"
               data-sort-backup="{{if .Backup}}{{.Backup.LastBackupAt.Unix}}{{else}}-1{{end}}"
               data-sort-accountstatus="{{if .AccountStatus}}{{$backed := 0}}{{if .Backup}}{{$backed = .Backup.AccountCount}}{{end}}{{deficit .AccountStatus.TotalAccounts $backed}}{{else}}-1{{end}}">
@@ -163,6 +194,7 @@
                 <span class="text-[var(--muted)]">kota kaydı yok</span>
                 {{end}}
               </td>
+              <td class="px-3 py-2.5 whitespace-nowrap" data-rate-cell="{{.Username}}"><span class="text-[var(--muted)]">…</span></td>
               <td class="px-3 py-2.5">
                 {{if .HasSSHKey}}
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:ring-emerald-900"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>var</span>
@@ -545,6 +577,83 @@
           });
         });
       });
+    })();
+  </script>
+  <script>
+    (function () {
+      function rate(b) {
+        if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB/s';
+        if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB/s';
+        if (b >= 1024) return Math.round(b / 1024) + ' KB/s';
+        return Math.round(b) + ' B/s';
+      }
+      function mbit(b) { return (b * 8 / 1e6).toFixed(1) + ' Mbit/s'; }
+      function set(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+
+      // Draws the last-hour receive history as a filled line scaled to the
+      // hour's peak (min 5% of the link) so quiet periods stay readable.
+      function drawHist(h, linkBytes) {
+        if (!h.length || !(linkBytes > 0)) return;
+        var W = 360, max = Math.max(linkBytes * 0.05, Math.max.apply(null, h));
+        var x0 = W - h.length, line = '';
+        h.forEach(function (v, i) {
+          line += (i ? 'L' : 'M') + (x0 + i) + ',' + (100 - Math.min(100, v / max * 100)).toFixed(1);
+        });
+        document.getElementById('netHistLine').setAttribute('d', line);
+        document.getElementById('netHistArea').setAttribute('d', line + 'L' + (W - 1) + ',100L' + x0 + ',100Z');
+      }
+
+      var busy = false;
+      function refresh() {
+        if (busy || document.hidden) return;
+        busy = true;
+        fetch('/live', { credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          var n = d.net;
+          if (n) {
+            set('netIface', '· ' + n.Interface);
+            set('netRx', rate(n.RxBps)); set('netRxMbit', mbit(n.RxBps));
+            set('netTx', rate(n.TxBps)); set('netTxMbit', mbit(n.TxBps));
+            if (n.LinkBps > 0) {
+              var p = Math.min(100, Math.round(n.RxBps * 8 * 100 / n.LinkBps));
+              set('netPct', '%' + p);
+              var bar = document.getElementById('netBar');
+              bar.style.width = Math.max(p, 1) + '%';
+              bar.classList.remove('bg-[var(--accent)]', 'bg-amber-500', 'bg-red-500');
+              bar.classList.add(p >= 80 ? 'bg-red-500' : p >= 50 ? 'bg-amber-500' : 'bg-[var(--accent)]');
+              drawHist(d.history || [], n.LinkBps / 8);
+              set('netLink', (n.LinkBps >= 1e9 ? n.LinkBps / 1e9 + ' Gbit/s' : n.LinkBps / 1e6 + ' Mbit/s') + ' hat');
+            } else { set('netPct', '-'); }
+          } else {
+            ['netRx', 'netTx', 'netPct'].forEach(function (id) { set(id, '-'); });
+          }
+
+          var rates = d.rates || {}, active = 0;
+          document.querySelectorAll('[data-rate-cell]').forEach(function (cell) {
+            var bps = rates[cell.dataset.rateCell] || 0;
+            var row = cell.closest('tr');
+            row.dataset.sortRate = Math.round(bps);
+            if (bps >= 1024) {
+              active++;
+              cell.innerHTML = '<div class="font-mono text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">' + rate(bps) +
+                '</div><div class="font-mono text-[11px] tabular-nums text-[var(--muted)]">' + mbit(bps) + '</div>';
+            } else {
+              cell.innerHTML = '<span class="text-[var(--muted)]">-</span>';
+            }
+          });
+          set('activeWriters', String(active));
+        })
+        .catch(function () {
+          ['netRx', 'netTx', 'netPct', 'activeWriters'].forEach(function (id) { set(id, '-'); });
+          document.querySelectorAll('[data-rate-cell]').forEach(function (c) { c.innerHTML = '<span class="text-[var(--muted)]">-</span>'; });
+        })
+        .finally(function () { busy = false; });
+      }
+
+      refresh();
+      setInterval(refresh, 3000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
     })();
   </script>
 </body>
